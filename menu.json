@@ -2469,7 +2469,7 @@
         "id": "coffee_022",
         "name": "Thai Tea Latte",
         "category": "Matcha & Tea",
-        "price": 300,
+        "price": 260,
         "description": "Aromatic Thai tea brewed with warming spices and blended with creamy milk — sweet, bold, and distinctively orange. Available hot or iced for the classic Thai tea experience.",
         "calories": "270",
         "nutrition": {
@@ -2487,8 +2487,6 @@
         "colorCode": "#FF8C00",
         "imageUrl": "Menuimages/thai-tea-latte.jpg",
         "imageName": "thai-tea-latte.jpg",
-        "priceIced": 260,
-        "priceIcedLarge": 300,
         "addOnIds": [
           "addon_013",
           "addon_014"
@@ -2496,7 +2494,8 @@
         "contains": null,
         "allergens": null,
         "signature": false,
-        "placeholderImage": true
+        "placeholderImage": true,
+        "priceLarge": 300
       },
       {
         "id": "coffee_026",
