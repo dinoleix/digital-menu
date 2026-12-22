@@ -2503,7 +2503,7 @@
         "id": "coffee_019",
         "name": "Matcha Iced Tea",
         "category": "Matcha & Tea",
-        "price": 0,
+        "price": 300,
         "description": "Premium matcha dissolved in cold water and served over ice — clean, refreshing, and subtly earthy. A lighter, dairy-free way to enjoy the depth of ceremonial matcha.",
         "calories": "40",
         "nutrition": {
@@ -2521,8 +2521,6 @@
         "colorCode": "#32CD32",
         "imageUrl": "Menuimages/matcha-iced-tea.jpg",
         "imageName": "matcha-iced-tea.jpg",
-        "priceIced": 300,
-        "priceIcedLarge": 350,
         "addOnIds": [
           "addon_013",
           "addon_014"
@@ -2530,7 +2528,8 @@
         "contains": null,
         "allergens": null,
         "signature": false,
-        "placeholderImage": true
+        "placeholderImage": true,
+        "priceLarge": 350
       },
       {
         "id": "coffee_020",
