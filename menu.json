@@ -2529,6 +2529,91 @@
         "contains": null,
         "allergens": null,
         "signature": false
+      },
+      {
+        "id": "coffee_025",
+        "name": "Forbidden Rice Tea",
+        "category": "Matcha & Tea",
+        "price": 180,
+        "description": "A unique tea brewed with black glutinous rice — nutty, earthy, and packed with antioxidants. Subtly sweet with a distinctive deep purple hue. Served hot or iced.",
+        "calories": "35",
+        "nutrition": {
+          "protein": "1",
+          "carbs": "7",
+          "fat": "0.5"
+        },
+        "spicy": false,
+        "vegetarian": true,
+        "tags": [
+          "tea",
+          "herbal",
+          "rice tea"
+        ],
+        "colorCode": "#4B0082",
+        "imageUrl": "Menuimages/forbidden-rice-tea.jpg",
+        "imageName": "forbidden-rice-tea.jpg",
+        "priceIced": 200,
+        "addOnIds": [],
+        "contains": null,
+        "allergens": null,
+        "signature": false
+      },
+      {
+        "id": "coffee_023",
+        "name": "Sumac Berry Tea",
+        "category": "Matcha & Tea",
+        "price": 180,
+        "description": "A warming herbal brew featuring sumac and berry — tangy, antioxidant-rich, and beautifully tart. A unique and healthful tea available hot or iced.",
+        "calories": "20",
+        "nutrition": {
+          "protein": "0.5",
+          "carbs": "4",
+          "fat": "0.2"
+        },
+        "spicy": false,
+        "vegetarian": true,
+        "tags": [
+          "tea",
+          "herbal",
+          "berry"
+        ],
+        "colorCode": "#8B0000",
+        "imageUrl": "Menuimages/sumac-berry-tea.jpg",
+        "imageName": "sumac-berry-tea.jpg",
+        "priceIced": 200,
+        "addOnIds": [],
+        "contains": null,
+        "allergens": null,
+        "signature": false
+      },
+      {
+        "id": "coffee_024",
+        "name": "Fruity Roselle Tea",
+        "category": "Matcha & Tea",
+        "price": 180,
+        "description": "Hibiscus roselle tea — vibrant, tart, and naturally caffeine-free. Deeply ruby-red and packed with antioxidants, it's as beautiful as it is refreshing. Served hot or iced.",
+        "calories": "15",
+        "nutrition": {
+          "protein": "0.3",
+          "carbs": "3.5",
+          "fat": "0.1"
+        },
+        "spicy": false,
+        "vegetarian": true,
+        "tags": [
+          "tea",
+          "herbal",
+          "hibiscus",
+          "caffeine-free"
+        ],
+        "colorCode": "#DC143C",
+        "imageUrl": "Menuimages/fruity-roselle-tea.jpg",
+        "imageName": "fruity-roselle-tea.jpg",
+        "priceIced": 200,
+        "addOnIds": [],
+        "contains": null,
+        "allergens": null,
+        "signature": false
       }
     ],
     "desserts": [
