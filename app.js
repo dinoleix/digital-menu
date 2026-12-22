@@ -473,7 +473,12 @@ function enterApp() {
   document.getElementById('main').classList.remove('hidden');
   const el  = document.documentElement;
   const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
-  if (req) req.call(el).catch(() => {});
+  if (req) {
+    try {
+      const result = req.call(el);
+      if (result && typeof result.catch === 'function') result.catch(() => {});
+    } catch (_) { /* Fullscreen is optional on iPhone browsers. */ }
+  }
   initApp();
 }
 
@@ -519,7 +524,7 @@ function bindModal() {
 
   // First visit — show the how-to-use guide
   document.getElementById('start-btn').addEventListener('click', () => {
-    localStorage.setItem('gn_guided', '1');
+    try { localStorage.setItem('gn_guided', '1'); } catch (_) {}
     document.getElementById('table-modal').classList.add('hidden');
     enterApp();
   });
