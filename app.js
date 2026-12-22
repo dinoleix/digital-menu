@@ -26,6 +26,7 @@ const state = {
   config:          {},
   vegOnly:         false,
   activeAllergens: new Set(),
+  appStarted:      false,
 };
 
 function loadFilterPrefs() {
@@ -39,6 +40,22 @@ function loadFilterPrefs() {
 function saveFilterPrefs() {
   localStorage.setItem('gn_vegOnly', state.vegOnly ? '1' : '0');
   localStorage.setItem('gn_allergens', JSON.stringify([...state.activeAllergens]));
+}
+
+function trackMenuItem(event, item, extra = {}) {
+  if (!item) return;
+  track(event, { menu_context: 'digital_tinder_menu', menu_item_id: String(item.id || ''), menu_item_name: item.name || '', menu_category: item.category || '', ...extra });
+}
+
+function trackCurrentMenuItemView() {
+  const item = state.filtered[state.currentIndex];
+  if (!item) return;
+  track('view_item', {
+    menu_context: 'digital_tinder_menu',
+    currency: 'INR',
+    value: Number(item.price || 0),
+    items: [{ item_id: String(item.id), item_name: item.name, item_category: item.category || '', price: Number(item.price || 0), quantity: 1 }]
+  });
 }
 
 function applyFilters() {
@@ -278,6 +295,10 @@ async function toggleLike(itemId) {
 
     wasLiked ? liked.delete(itemId) : liked.add(itemId);
     saveLikedSet(liked);
+    if (!wasLiked) {
+      const item = state.allItems.find(entry => String(entry.id) === String(itemId));
+      trackMenuItem('menu_item_liked', item);
+    }
     document.getElementById('bottom-like-heart').textContent = liked.has(itemId) ? '❤️' : '🤍';
     document.getElementById('bottom-like-count').textContent = next;
     if (!wasLiked) burstHearts(btn);
@@ -433,6 +454,19 @@ function initInstallBanner() {
 
 /* ─── Modal ─────────────────────────────────────────────── */
 function enterApp() {
+  if (!state.appStarted) {
+    state.appStarted = true;
+    track('menu_session_start', { menu_context: 'digital_tinder_menu', service_mode: state.tableNumber ? 'table' : 'walk_in' });
+    window.addEventListener('pagehide', () => {
+      track('menu_session_end', {
+        menu_context: 'digital_tinder_menu',
+        items_swiped: state.sessionSeen,
+        right_swipes: state.sessionYes,
+        cart_units: state.cart.reduce((sum, item) => sum + item.quantity, 0),
+        transport_type: 'beacon'
+      });
+    }, { once: true });
+  }
   document.getElementById('main').classList.remove('hidden');
   const el  = document.documentElement;
   const req = el.requestFullscreen || el.webkitRequestFullscreen || el.mozRequestFullScreen || el.msRequestFullscreen;
@@ -507,7 +541,9 @@ function showUsualSheet() {
 
   document.getElementById('usual-order-btn').onclick = () => {
     lastOrder.forEach(c => {
-      state.cart.push({ id: c.id, name: c.name, price: c.price, image: c.image || '', quantity: c.quantity });
+      const item = state.allItems.find(entry => String(entry.id) === String(c.id)) || c;
+      state.cart.push({ id: c.id, name: c.name, category: item.category || '', price: c.price, image: c.image || '', quantity: c.quantity });
+      track('add_to_cart', { menu_context: 'digital_tinder_menu', order_source: 'usual_order', items: [{ item_id: String(c.id), item_name: c.name, item_category: item.category || 'Extras', price: c.price, quantity: c.quantity }] });
     });
     updateCartBadge();
     playSound('add');
@@ -553,6 +589,7 @@ function initFilters() {
   // Veg toggle
   document.getElementById('veg-toggle').addEventListener('click', () => {
     state.vegOnly = !state.vegOnly;
+    track('menu_veg_filter', { menu_context: 'digital_tinder_menu', enabled: state.vegOnly });
     saveFilterPrefs();
     applyFilters();
     syncFilterUI();
@@ -587,6 +624,7 @@ function initFilters() {
 
   // Done — apply and close
   document.getElementById('allergen-done').addEventListener('click', () => {
+    track('menu_allergen_filter_applied', { menu_context: 'digital_tinder_menu', selected_filter_count: state.activeAllergens.size });
     saveFilterPrefs();
     applyFilters();
     syncFilterUI();
@@ -777,6 +815,7 @@ function renderStack() {
 
   attachDrag(getTopCard());
   syncBottomLikeBtn();
+  trackCurrentMenuItemView();
 }
 
 /* ─── Build Card DOM ─────────────────────────────────────── */
@@ -853,7 +892,7 @@ function buildCard(item, pos) {
 
   // Full description panel — open on name/description tap, close on panel tap
   const descPanel = card.querySelector('.desc-panel');
-  const openDesc  = e => { e.stopPropagation(); descPanel.classList.remove('hidden'); };
+  const openDesc  = e => { e.stopPropagation(); trackMenuItem('menu_item_details_open', item); descPanel.classList.remove('hidden'); };
   card.querySelector('.card-name').addEventListener('click', openDesc);
   card.querySelector('.card-description').addEventListener('click', openDesc);
   // Prevent the drag handler from firing when tapping name/description
@@ -1052,6 +1091,22 @@ function executeSwipe(cardEl, direction) {
   const item   = state.filtered.find(i => String(i.id) === itemId);
   if (!item) return;
 
+  // Keep the item identity in the GA4 event name so the admin report can
+  // break swipes down without requiring a custom-dimension registration.
+  const itemSlug = String(item.name || '')
+    .normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const itemKey = itemSlug.length <= 36
+    ? itemSlug
+    : `${itemSlug.slice(0, 28)}_${String(item.id || '').replace(/[^a-z0-9]/gi, '').slice(-8).toLowerCase()}`;
+  track(`${direction === 'right' ? 'mr' : 'ml'}_${itemKey}`, {
+    menu_context: 'digital_tinder_menu',
+    menu_item_id: String(item.id),
+    menu_item_name: item.name,
+    menu_category: item.category,
+    items: [{ item_id: String(item.id), item_name: item.name, item_category: item.category, quantity: 1 }]
+  });
+
   state.history.push({ item, direction, qty: 1 });
   if (state.history.length > 15) state.history.shift();
   state.sessionSeen++;
@@ -1121,6 +1176,7 @@ function promoteStack() {
       });
     });
   }
+  trackCurrentMenuItemView();
 
   // Re-attach drag to the new top card after animations
   setTimeout(() => {
@@ -1148,6 +1204,7 @@ function triggerSwipe(direction) {
 function undoLast() {
   const last = state.history.pop();
   if (!last) { showToast('Nothing to undo'); return; }
+  trackMenuItem('menu_swipe_undo', last.item, { original_direction: last.direction });
   playSound('undo');
 
   if (last.direction === 'right') {
@@ -1193,6 +1250,7 @@ function undoLast() {
 
 /* ─── Restart / Browse Again ─────────────────────────────── */
 function restartDeck() {
+  track('menu_deck_restart', { menu_context: 'digital_tinder_menu', items_swiped_before_restart: state.sessionSeen });
   state.currentIndex = 0;
   state.history      = [];
   state.sessionSeen  = 0;
@@ -1342,19 +1400,22 @@ function addToCart(item, qty) {
   if (existing) {
     existing.quantity += qty;
   } else {
-    state.cart.push({ id: item.id, name: item.name, price: item.price, image: item.imageUrl || item.image || '', quantity: qty });
+    state.cart.push({ id: item.id, name: item.name, category: item.category || '', price: item.price, image: item.imageUrl || item.image || '', quantity: qty });
   }
   updateCartBadge();
   showToast(`💚 ${qty > 1 ? qty + '× ' : ''}${item.name} added`);
 
   track('add_to_cart', {
-    items: [{ item_id: item.id, item_name: item.name, price: item.price, quantity: qty }]
+    menu_context: 'digital_tinder_menu',
+    items: [{ item_id: String(item.id), item_name: item.name, item_category: item.category || '', price: item.price, quantity: qty }]
   });
 }
 
 function removeFromCart(itemId, qty) {
-  const idx = state.cart.findIndex(c => c.id === itemId);
+  const idx = state.cart.findIndex(c => String(c.id) === String(itemId));
   if (idx === -1) return;
+  const item = state.cart[idx];
+  track('remove_from_cart', { menu_context: 'digital_tinder_menu', items: [{ item_id: String(item.id), item_name: item.name, item_category: item.category || 'Extras', price: item.price, quantity: qty }] });
   state.cart[idx].quantity -= qty;
   if (state.cart[idx].quantity <= 0) state.cart.splice(idx, 1);
   updateCartBadge();
@@ -1375,6 +1436,7 @@ function updateCartBadge() {
 
 /* ─── Cart UI ────────────────────────────────────────────── */
 function openCart() {
+  track('view_cart', { menu_context: 'digital_tinder_menu', currency: 'INR', value: state.cart.reduce((sum, item) => sum + (item.price != null ? item.price * item.quantity : 0), 0), items: state.cart.map(item => ({ item_id: String(item.id), item_name: item.name, item_category: item.category || 'Extras', price: item.price, quantity: item.quantity })) });
   renderCartItems();
   document.getElementById('cart-overlay').classList.remove('hidden');
   document.body.style.overflow = 'hidden';
@@ -1426,12 +1488,11 @@ function renderCartItems() {
       const entry = state.cart.find(c => String(c.id) === id);
       if (!entry) return;
       if (inc) {
-        entry.quantity++;
+        const menuItem = state.allItems.find(item => String(item.id) === String(id)) || entry;
+        addToCart({ ...menuItem, ...entry }, 1);
       } else {
-        entry.quantity--;
-        if (entry.quantity <= 0) state.cart.splice(state.cart.indexOf(entry), 1);
+        removeFromCart(id, 1);
       }
-      updateCartBadge();
       renderCartItems();
     });
   });
@@ -1485,7 +1546,7 @@ function showCounterView() {
   track('show_to_counter', {
     value: total,
     currency: 'INR',
-    items: state.cart.map(c => ({ item_id: c.id, item_name: c.name, quantity: c.quantity }))
+    items: state.cart.map(c => ({ item_id: String(c.id), item_name: c.name, item_category: c.category || 'Extras', quantity: c.quantity }))
   });
 
   document.getElementById('counter-table').textContent = table;
@@ -1526,7 +1587,7 @@ function bindSwipeButtons() {
 
   document.getElementById('share-btn').addEventListener('click', () => {
     const item = state.filtered[state.currentIndex];
-    if (item) shareItemAsStory(item);
+    if (item) { trackMenuItem('menu_item_share_intent', item); shareItemAsStory(item); }
   });
 }
 
